@@ -17,8 +17,6 @@
 package org.jitsi.jibri.selenium
 
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.jitsi.jibri.CallUrlInfo
 import org.jitsi.jibri.MainConfig
 import org.jitsi.jibri.config.Config
@@ -440,50 +438,63 @@ class JibriSelenium(
 
         browserOutputLogger.info("Logs for call $currCallUrl")
         try {
-            runBlocking {
-                withTimeoutOrNull(chromeQuitTimeout.toMillis()) {
-                    chromeDriver.manage().logs().availableLogTypes.forEach { logType ->
-                        val logEntries = chromeDriver.manage().logs().get(logType)
-                        logger.info("Got ${logEntries.all.size} log entries for type $logType")
-                        browserOutputLogger.info("========= TYPE=$logType ===========")
-                        logEntries.all.forEach {
-                            browserOutputLogger.info(it.toString())
-                        }
+            runWithTimeout(chromeQuitTimeout, "Retrieving chromedriver logs") {
+                chromeDriver.manage().logs().availableLogTypes.forEach { logType ->
+                    val logEntries = chromeDriver.manage().logs().get(logType)
+                    logger.info("Got ${logEntries.all.size} log entries for type $logType")
+                    browserOutputLogger.info("========= TYPE=$logType ===========")
+                    logEntries.all.forEach {
+                        browserOutputLogger.info(it.toString())
                     }
-                } ?: logger.warn("Retrieving chromedriver logs timed out after ${chromeQuitTimeout.seconds}s")
-            }
+                }
+            } ?: logger.warn("Retrieving chromedriver logs timed out after ${chromeQuitTimeout.seconds}s")
         } catch (t: Throwable) {
             logger.error("Error trying to get chromedriver logs", t)
         }
         logger.info("Leaving web call")
         try {
-            runBlocking {
-                withTimeoutOrNull(chromeQuitTimeout.toMillis()) {
-                    callPage.leave()
-                } ?: logger.warn("Leaving web call timed out after ${chromeQuitTimeout.seconds}s")
-            }
+            runWithTimeout(chromeQuitTimeout, "Leaving web call") {
+                callPage.leave()
+            } ?: logger.warn("Leaving web call timed out after ${chromeQuitTimeout.seconds}s")
         } catch (t: Throwable) {
             logger.error("Error trying to leave the call", t)
         }
         currCallUrl = null
         logger.info("Quitting chrome driver")
         try {
-            runBlocking {
-                withTimeoutOrNull(chromeQuitTimeout.toMillis()) {
-                    chromeDriver.quit()
-                } ?: run {
-                    logger.error(
-                        "Chrome quit timed out after ${chromeQuitTimeout.seconds}s, " +
-                            "forcing process termination"
-                    )
-                    forceKillChrome()
-                }
+            if (runWithTimeout(chromeQuitTimeout, "Chrome driver quit") { chromeDriver.quit() } == null) {
+                logger.error(
+                    "Chrome quit timed out after ${chromeQuitTimeout.seconds}s, " +
+                        "forcing process termination"
+                )
+                forceKillChrome()
             }
         } catch (e: Exception) {
             logger.error("Error during chrome driver quit", e)
             forceKillChrome()
         }
         logger.info("Chrome driver quit completed")
+    }
+
+    /**
+     * Runs [block] on a separate thread, waiting at most [timeout] for it to complete. The calls made here are
+     * blocking and can not be cancelled, so on timeout the thread is left running and null is returned.
+     */
+    private fun <T> runWithTimeout(timeout: Duration, name: String, block: () -> T): T? = try {
+        val future = TaskPools.ioPool.submit(block)
+        try {
+            future.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            logger.warn("$name timed out after ${timeout.seconds}s")
+            future.cancel(true)
+            null
+        } catch (e: java.util.concurrent.ExecutionException) {
+            logger.error("Error during $name", e.cause)
+            null
+        }
+    } catch (t: Throwable) {
+        logger.error("Error during $name", t)
+        null
     }
 
     private fun forceKillChrome() {

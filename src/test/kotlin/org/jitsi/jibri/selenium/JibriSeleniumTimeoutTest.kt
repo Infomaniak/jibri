@@ -17,12 +17,15 @@
 
 package org.jitsi.jibri.selenium
 
+import com.typesafe.config.ConfigFactory
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.jitsi.config.TypesafeConfigSource
+import org.jitsi.jibri.config.Config
 import org.jitsi.utils.logging2.Logger
 import org.openqa.selenium.Capabilities
 import org.openqa.selenium.chrome.ChromeDriver
@@ -35,10 +38,21 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
 
     private val parentLogger: Logger = mockk(relaxed = true)
     private val logs: Logs = mockk(relaxed = true)
+    private lateinit var originalConfigSource: TypesafeConfigSource
 
     init {
         beforeTest {
             every { logs.availableLogTypes } returns emptySet()
+            originalConfigSource = Config.configSource
+            // The tests rely on a short chrome quit timeout so hangs (simulated with sleeps) are cut off quickly.
+            Config.configSource = TypesafeConfigSource(
+                "test-config",
+                ConfigFactory.parseMap(mapOf("jibri.chrome.quit-timeout" to "500 milliseconds"))
+                    .withFallback(ConfigFactory.load())
+            )
+        }
+        afterTest {
+            Config.configSource = originalConfigSource
         }
 
         context("leaveCallAndQuitBrowser timeout behavior") {
@@ -48,7 +62,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockCapabilities = mockk<Capabilities>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
@@ -93,7 +107,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockCapabilities = mockk<Capabilities>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
@@ -129,7 +143,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockChromeDriver = mockk<ChromeDriver>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
@@ -168,7 +182,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockCapabilities = mockk<Capabilities>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
@@ -205,7 +219,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockCapabilities = mockk<Capabilities>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
@@ -253,7 +267,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 val mockCapabilities = mockk<Capabilities>(relaxed = true)
 
                 every { mockChromeDriver.manage() } returns mockk {
-                    every { logs } returns this@JibriSeleniumTimeoutTest.logs
+                    every { logs() } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
                         every { pageLoadTimeout(any()) } returns mockk()
                     }
