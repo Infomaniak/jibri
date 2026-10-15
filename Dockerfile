@@ -8,7 +8,7 @@ RUN mvn install -Dassembly.skipAssembly=false -DskipTests
 
 FROM bitnamilegacy/kubectl:1.23.0 as kubectl
 
-FROM jitsi/jibri:stable-10710
+FROM jitsi/jibri:stable-11248
 
 ARG CI_COMMIT_TAG
 ENV SENTRY_RELEASE="${CI_COMMIT_TAG}"
