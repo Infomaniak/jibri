@@ -208,7 +208,10 @@ class JibriSelenium(
             chromeDriver
         } else {
             if (System.getProperty("webdriver.chrome.logfile") == null) {
-                System.setProperty("webdriver.chrome.logfile", "/var/log/jitsi/jibri/chromedriver.log")
+                System.setProperty(
+                    "webdriver.chrome.logfile",
+                    "/var/log/jitsi/jibri/chromedriver-${System.currentTimeMillis()}.log"
+                )
             }
             val chromeDriverLogFile = File(System.getProperty("webdriver.chrome.logfile"))
             // chromedriver exits immediately (exit value 1) if it cannot open its log file, so make
@@ -228,6 +231,7 @@ class JibriSelenium(
                 it.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(60))
             }
         }
+        callPage = CallPage.create(this.chromeDriver)
 
         stateMachine.onStateTransition(this::onSeleniumStateChange)
     }
@@ -260,13 +264,17 @@ class JibriSelenium(
             }
         }
         recurringCallStatusCheckTask = TaskPools.recurringTasksPool.scheduleAtFixedRate(15, TimeUnit.SECONDS, 15) {
+            var currentCheckName = ""
             try {
                 // Run through each of the checks.  If we hit one that returns an event, then we stop and process the
                 // state transition from that event. Note: it's intentional that we stop at the first check that fails
                 // and 'asSequence' is necessary to do that.
                 val event = callStatusChecks
                     .asSequence()
-                    .map { check -> check.run(callPage) }
+                    .map { check ->
+                        currentCheckName = check.name
+                        check.run(callPage)
+                    }
                     .firstOrNull { result -> result != null }
                 if (event != null) {
                     logger.info("Recurring call status checks generated event $event")
@@ -275,7 +283,10 @@ class JibriSelenium(
             } catch (t: TimeoutException) {
                 // We've found that a timeout here often implies chrome has hung so consider this as an error
                 // which will result in this Jibri being marked as unhealthy
-                logger.error("Javascript timed out, assuming chrome has hung", t)
+                logger.error(
+                    "Javascript timed out in check $currentCheckName, assuming chrome has hung",
+                    t
+                )
                 transitionState(SeleniumEvent.ChromeHung)
             } catch (t: WebDriverException) {
                 if (!shuttingDown.get()) {

@@ -50,7 +50,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
                 every { mockChromeDriver.capabilities } returns mockCapabilities
@@ -95,7 +95,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
                 every { mockChromeDriver.capabilities } returns mockCapabilities
@@ -131,7 +131,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
 
@@ -170,7 +170,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
                 every { mockChromeDriver.capabilities } returns mockCapabilities
@@ -207,7 +207,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
                 every { mockChromeDriver.capabilities } returns mockCapabilities
@@ -255,7 +255,7 @@ internal class JibriSeleniumTimeoutTest : ShouldSpec() {
                 every { mockChromeDriver.manage() } returns mockk {
                     every { logs } returns this@JibriSeleniumTimeoutTest.logs
                     every { timeouts() } returns mockk {
-                        every { pageLoadTimeout(any(), any()) } returns mockk()
+                        every { pageLoadTimeout(any()) } returns mockk()
                     }
                 }
                 every { mockChromeDriver.capabilities } returns mockCapabilities

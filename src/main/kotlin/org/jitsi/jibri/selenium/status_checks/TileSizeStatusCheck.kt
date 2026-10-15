@@ -44,6 +44,8 @@ class TileSizeStatusCheck(
 ) : CallStatusCheck {
     private val logger = createChildLogger(parentLogger)
 
+    override val name = "TileSizeStatusCheck"
+
     /** Whether we compared already, or found that we cannot. */
     private var done = false
 
